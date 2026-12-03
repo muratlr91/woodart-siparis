@@ -137,22 +137,26 @@
       const money=value=>'₺ '+number(value).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
       const update=pane=>{
         let state=defaults;try{state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(error){}
-        const gramCost=number(state.purchasePrice)/number(state.purchaseQuantity),waxUsage=number(state.mouldWater)*number(state.waxFactor),waxCost=waxUsage*gramCost,total=number(state.wickCost)+number(state.jarCost)+waxCost;
+        const gramCost=number(state.purchaseQuantity)>0?number(state.purchasePrice)/number(state.purchaseQuantity):0,waxUsage=state.manualWaxUsage==null?number(state.mouldWater)*number(state.waxFactor):number(state.manualWaxUsage),waxCost=waxUsage*gramCost,total=number(state.wickCost)+number(state.jarCost)+waxCost;
         pane.querySelector('[data-candle-total]')?.replaceChildren(document.createTextNode(money(total)));
         pane.querySelector('[data-candle-gram]')?.replaceChildren(document.createTextNode(money(gramCost)));
-        pane.querySelector('[data-candle-usage]')?.replaceChildren(document.createTextNode(waxUsage.toLocaleString('tr-TR',{maximumFractionDigits:2})+' gr'));
+        const usage=pane.querySelector('[data-candle-usage]');if(usage&&document.activeElement!==usage)usage.value=Number(waxUsage.toFixed(4));
         pane.querySelector('[data-candle-wax]')?.replaceChildren(document.createTextNode(money(waxCost)));
-        const formula=pane.querySelector('.panel:last-child .muted');
-        if(formula)formula.innerHTML=`${money(state.wickCost)} fitil + ${money(state.jarCost)} kap + (${waxUsage.toLocaleString('tr-TR',{maximumFractionDigits:2})} gr × ${money(gramCost)}) = <strong>${money(total)}</strong>`;
+        const values=pane.querySelectorAll('#candle-price-summary .card .value');
+        if(values.length===3){values[0].textContent=money(total);values[1].textContent=money(total*number(state.retailMultiplier??2.5));values[2].textContent=money(total*number(state.onlineMultiplier??5));}
       };
+      window.woodartUpdateCandle=update;
       document.addEventListener('input',event=>{
         const input=event.target.closest?.('[data-candle]');
         if(!input)return;
         event.stopImmediatePropagation();
         let state=defaults;try{state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(error){}
         state[input.dataset.candle]=number(input.value);
+        if(input.dataset.candle==='mouldWater'||input.dataset.candle==='waxFactor')state.manualWaxUsage=null;
         localStorage.setItem(key,JSON.stringify(state));
         update(input.closest('[data-cost-pane="candle"]'));
+        clearTimeout(window.woodartCandleSaveTimer);
+        window.woodartCandleSaveTimer=setTimeout(()=>window.woodartSaveAllCostData?.(),900);
       },true);
     });
   </script>
@@ -173,7 +177,6 @@
         summary.innerHTML=`<div class="panel-head"><div><h2>Satış fiyatları</h2><span class="muted">Maliyet üzerinden otomatik hesaplanır.</span></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:10px"><div class="card"><small>Maliyet</small><div class="value">${money(cost)}</div></div><div class="card"><small>Minimum satış fiyatı</small><div class="value">${money(cost*2.5)}</div><small>Maliyet × 2,5</small></div><div class="card"><small>İnternet satış fiyatı</small><div class="value">${money(cost*5)}</div><small>Maliyet × 5</small></div></div>`;
       };
       paint();
-      document.addEventListener('input',event=>{if(event.target.closest?.('[data-candle]'))setTimeout(paint,0)},true);
     });
   </script>
   <script>
@@ -187,7 +190,8 @@
         const summary=pane?.querySelector('#candle-price-summary');
         if(!summary)return;
         let state=defaults;try{state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(error){}
-        const cost=number(state.wickCost)+number(state.jarCost)+(number(state.mouldWater)*number(state.waxFactor)*(number(state.purchasePrice)/number(state.purchaseQuantity)));
+        const usage=state.manualWaxUsage==null?number(state.mouldWater)*number(state.waxFactor):number(state.manualWaxUsage);
+        const cost=number(state.wickCost)+number(state.jarCost)+usage*(number(state.purchaseQuantity)>0?number(state.purchasePrice)/number(state.purchaseQuantity):0);
         summary.innerHTML=`<div class="panel-head"><div><h2>Satış fiyatları</h2><span class="muted">Maliyet çarpanlarını istediğiniz zaman değiştirebilirsiniz.</span></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:10px"><div class="card"><small>Maliyet</small><div class="value">${money(cost)}</div></div><div class="card"><small>Minimum satış fiyatı</small><div class="value">${money(cost*number(state.retailMultiplier))}</div><label class="muted" style="display:grid;gap:4px;margin-top:8px">Maliyet çarpanı<input data-candle-price-factor="retailMultiplier" type="number" min="0" step="0.01" value="${state.retailMultiplier}" style="padding:7px"></label></div><div class="card"><small>İnternet satış fiyatı</small><div class="value">${money(cost*number(state.onlineMultiplier))}</div><label class="muted" style="display:grid;gap:4px;margin-top:8px">Maliyet çarpanı<input data-candle-price-factor="onlineMultiplier" type="number" min="0" step="0.01" value="${state.onlineMultiplier}" style="padding:7px"></label></div></div>`;
       };
       paint();
@@ -197,7 +201,8 @@
         let state=defaults;try{state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(error){}
         state[input.dataset.candlePriceFactor]=number(input.value);
         localStorage.setItem(key,JSON.stringify(state));
-        const cost=number(state.wickCost)+number(state.jarCost)+(number(state.mouldWater)*number(state.waxFactor)*(number(state.purchasePrice)/number(state.purchaseQuantity)));
+        const usage=state.manualWaxUsage==null?number(state.mouldWater)*number(state.waxFactor):number(state.manualWaxUsage);
+        const cost=number(state.wickCost)+number(state.jarCost)+usage*(number(state.purchaseQuantity)>0?number(state.purchasePrice)/number(state.purchaseQuantity):0);
         const card=input.closest('.card');
         const output=card?.querySelector('.value');
         if(output)output.textContent=money(cost*number(state[input.dataset.candlePriceFactor]));
@@ -206,6 +211,15 @@
   </script>
   <script>
     (()=>{
+      document.addEventListener('DOMContentLoaded',()=>{
+        const pane=document.querySelector('[data-cost-pane="candle"]'),old=pane?.querySelector('[data-candle-usage]');
+        if(!old)return;
+        const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.inputMode='decimal';input.setAttribute('data-candle-usage','');input.setAttribute('aria-label','Mum tüketim miktarı (gram)');input.style.width='100%';old.replaceWith(input);
+        const note=document.createElement('small');note.textContent='Elle değiştirebilirsiniz; kalıp ağırlığı veya çarpanı değişirse otomatik hesaplanır.';input.after(note);
+        const key='woodart-mum-maliyet-v1';
+        input.addEventListener('input',()=>{let state={};try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch(error){}state.manualWaxUsage=input.value===''?null:Number(input.value);localStorage.setItem(key,JSON.stringify(state));window.woodartUpdateCandle?.(pane);clearTimeout(input._saveTimer);input._saveTimer=setTimeout(()=>window.woodartSaveAllCostData?.(),900)});
+        window.woodartUpdateCandle?.(pane);
+      });
       const manifest=document.querySelector('link[rel="manifest"]');
       if(manifest)manifest.href='yonetim-manifest.webmanifest?v=1';
       [['mobile-web-app-capable','yes'],['apple-mobile-web-app-capable','yes'],['apple-mobile-web-app-status-bar-style','default'],['apple-mobile-web-app-title','Woodart Yönetim']].forEach(([name,content])=>{
