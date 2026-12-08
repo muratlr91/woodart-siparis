@@ -367,6 +367,7 @@
     });
   </script>
   <script src="order-payment-core.js"></script>
+  <script src="verified-image-map.js"></script>
   <script src="order-payment-ui.js"></script>
   <script src="stock-image-ui.js"></script>
   <script src="stock-cost-tab.js" defer></script>
@@ -404,7 +405,7 @@
   };
   let stored=null;try{stored=localStorage.getItem(key)}catch(error){}let data=initial, activeType='', editIndex=-1, orderItems=[];try{data=JSON.parse(stored||'null')||initial}catch(error){}if(!data.shippingRates)data.shippingRates={small:100,medium:250,large:500};if(!data.contactInfo)data.contactInfo={instagram1:'',instagram2:'',phone:'',phone2:''};if(data.contactInfo.phone2===undefined)data.contactInfo.phone2='';if(!data.salesPlatforms)data.salesPlatforms={name1:'',url1:'',name2:'',url2:''};if(!data.categories)data.categories=[...new Set(data.stock.map(item=>item.category).filter(Boolean))];data.stock.forEach((item,index)=>{if(item.price===undefined)item.price=[1850,420,95][index]||0;if(item.criticalLevel===undefined)item.criticalLevel=10;if(!item.image)item.image='stok-urunleri.png';if(!item.imagePosition)item.imagePosition=['left','center','right'][index]||'center';if(!item.movements)item.movements=[{date:todayDisplay(),type:'Giriş',qty:item.count,note:'Açılış miktarı'}]});
   const money=n=>'₺ '+Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}); const save=()=>{try{localStorage.setItem(key,JSON.stringify(data))}catch(error){}renderUnpaidOrders();window.woodartCloudSave?.()};
-  const stockPreview=item=>{const original=item.image||'stok-urunleri.png',explicit=item.thumbnails?.[0],marker='/storage/v1/object/public/product-images/originals/';return explicit||((original||'').includes(marker)?original.replace(marker,'/storage/v1/object/public/product-images/thumbnails/').replace(/\.[a-z0-9]+(?=([?#]|$))/i,'.webp'):original)};
+  const stockPreview=item=>{window.woodartImageMigration?.apply(item);const original=item.image||'stok-urunleri.png',explicit=item.thumbnails?.[0],marker='/storage/v1/object/public/product-images/originals/';return explicit||((original||'').includes(marker)?original.replace(marker,'/storage/v1/object/public/product-images/thumbnails/').replace(/\.[a-z0-9]+(?=([?#]|$))/i,'.webp'):original)};
   const parseTurkishAmount=value=>{const text=String(value??'').trim().replace(/\s/g,'');if(!text)return 0;const normalized=text.includes(',')?text.replace(/\./g,'').replace(',','.'):text;return Number(normalized)};
   const badge=(text,kind='')=>`<span class="badge ${kind}">${text}</span>`; const rowActions=(type,index)=>{if(type==='order'){const order=data.order[index],paid=order.paymentReceived||order.status==='Ödeme alındı',delivered=order.delivered||order.status==='Teslim edildi'||paid,next=paid?'':delivered?`<button class="row-action" data-order-payment="${index}">Ödeme alındı</button>`:`<button class="row-action" data-order-deliver="${index}">Teslim edildi</button>`;return `<div class="row-actions"><button class="row-action" data-order-summary="${index}">Özet</button>${next}<button class="row-action" data-edit="${type}" data-index="${index}">Düzenle</button><button class="row-action delete" data-delete="${type}" data-index="${index}">Sil</button></div>`}return `<div class="row-actions"><button class="row-action" data-edit="${type}" data-index="${index}">Düzenle</button><button class="row-action delete" data-delete="${type}" data-index="${index}">Sil</button></div>`};
   let render=()=>{
@@ -848,7 +849,7 @@
   },true);
 })();
 </script>
-<script>if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js?v=21').then(registration=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('woodart-sw-reloaded')){sessionStorage.setItem('woodart-sw-reloaded','1');location.reload()}})}));</script>
+<script>if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js?v=22').then(registration=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('woodart-sw-reloaded')){sessionStorage.setItem('woodart-sw-reloaded','1');location.reload()}})}));</script>
 <script>(()=>{const titles={ozet:'Özet Görüntü',kasa:'Kasa Hareketleri',cari:'Cari Listesi',stok:'Stok Listesi',siparis:'Siparişler',satinalma:'Satınalma',fiyat:'Maliyet hesabı',ayarlar:'Ayarlar & Yedekleme'};document.querySelectorAll('nav button[data-page]').forEach(button=>button.addEventListener('click',()=>{const page=button.dataset.page;document.querySelectorAll('nav button,.page').forEach(element=>element.classList.remove('active'));button.classList.add('active');document.getElementById(page)?.classList.add('active');const title=document.querySelector('#page-title');if(title)title.textContent=titles[page]||'Woodart'}))})();</script>
 <script>
 (()=>{
@@ -884,6 +885,7 @@
   };
   const normalizeGitHubImages=()=>{
     (data?.stock||[]).forEach(stock=>{
+      window.woodartImageMigration?.apply(stock);
       const defaultImage=defaultImagesByStockCode[String(stock.code||'')];
       if(defaultImage&&(!stock.image||stock.image==='stok-urunleri.png')){
         stock.image=defaultImage;
