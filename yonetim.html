@@ -848,7 +848,7 @@
   },true);
 })();
 </script>
-<script>if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js?v=20').then(registration=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('woodart-sw-reloaded')){sessionStorage.setItem('woodart-sw-reloaded','1');location.reload()}})}));</script>
+<script>if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js?v=21').then(registration=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('woodart-sw-reloaded')){sessionStorage.setItem('woodart-sw-reloaded','1');location.reload()}})}));</script>
 <script>(()=>{const titles={ozet:'Özet Görüntü',kasa:'Kasa Hareketleri',cari:'Cari Listesi',stok:'Stok Listesi',siparis:'Siparişler',satinalma:'Satınalma',fiyat:'Maliyet hesabı',ayarlar:'Ayarlar & Yedekleme'};document.querySelectorAll('nav button[data-page]').forEach(button=>button.addEventListener('click',()=>{const page=button.dataset.page;document.querySelectorAll('nav button,.page').forEach(element=>element.classList.remove('active'));button.classList.add('active');document.getElementById(page)?.classList.add('active');const title=document.querySelector('#page-title');if(title)title.textContent=titles[page]||'Woodart'}))})();</script>
 <script>
 (()=>{
@@ -917,7 +917,7 @@
     field.className='field';
     const label=document.createElement('label');label.textContent='GitHub görsel linki';
     const input=document.createElement('input');
-    input.name='githubImageUrl';input.type='url';input.inputMode='url';input.placeholder='GitHub görsel bağlantısını yapıştırın';
+    input.name='githubImageUrl';input.type='url';input.inputMode='url';input.autocomplete='off';input.spellcheck=false;input.setAttribute('data-form-type','other');input.setAttribute('data-lpignore','true');input.placeholder='GitHub görsel bağlantısını yapıştırın';
     input.value=stock?.image&&/githubusercontent\.com|github\.com|github\.io/i.test(stock.image)?stock.image:'';
     const note=document.createElement('small');note.className='muted';note.textContent='GitHub dosya veya raw bağlantısını yapıştırın; sistem doğru resim bağlantısını otomatik kullanır.';
     field.append(label,input,note);fileInput?.closest('.field')?.before(field);

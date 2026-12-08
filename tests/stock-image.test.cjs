@@ -33,17 +33,25 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../stock-image-ui.js'), 'utf
   const file = { name: 'urun.jpg', type: 'image/jpeg' };
   form.querySelector = selector => {
     if (selector === 'input[name="images"]') return { files: [file] };
-    if (selector === '[data-github-upload-token]') return { value: 'test-token' };
+    if (selector === '[data-github-upload-token]') return { value: 'github_pat_test123' };
     return null;
   };
   context.URL = { createObjectURL: () => 'blob:test', revokeObjectURL() {} };
   context.Image = class { constructor() { this.width = 100; this.height = 100; } set src(value) { this.onload(); } };
   context.document.createElement = () => ({ getContext: () => ({ drawImage() {} }), toDataURL: () => 'data:image/webp;base64,YQ==' });
-  context.fetch = async (url, options) => { assert.match(url, /^https:\/\/api\.github\.com\//); assert.equal(options.headers.Authorization, 'Bearer test-token'); return { ok: true }; };
+  context.fetch = async (url, options) => { assert.match(url, /^https:\/\/api\.github\.com\//); assert.equal(options.headers.Authorization, 'Bearer github_pat_test123'); return { ok: true }; };
   context.Date = Date;
+  form.querySelector = selector => selector === 'input[name="images"]' ? { files: [file] } : selector === '[data-github-upload-token]' ? { value: 'hesap-parolasi' } : null;
+  let sent = false;
+  const mockFetch = context.fetch;
+  context.fetch = async (...args) => { sent = true; return mockFetch(...args); };
+  await listeners.submit[0]({ target: form, preventDefault() {}, stopImmediatePropagation() {} });
+  assert.equal(sent, false);
+  assert.equal(data.stock.length, 0);
+  form.querySelector = selector => selector === 'input[name="images"]' ? { files: [file] } : selector === '[data-github-upload-token]' ? { value: 'github_pat_test123' } : null;
   await listeners.submit[0]({ target: form, preventDefault() {}, stopImmediatePropagation() {} });
   assert.match(data.stock[0].image, /^https:\/\/raw\.githubusercontent\.com\/muratlr91\/woodart-siparis\/main\/images\/urunler\//);
-  assert.equal(JSON.stringify(data).includes('test-token'), false);
+  assert.equal(JSON.stringify(data).includes('github_pat_test123'), false);
   const before = JSON.stringify(data);
   context.editIndex = 0;
   context.fetch = async () => ({ ok: false, status: 403 });

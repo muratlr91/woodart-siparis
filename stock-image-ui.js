@@ -41,6 +41,7 @@
     const link = normalize(form.querySelector('[name="githubImageUrl"]')?.value || form.querySelector('[name="imageUrl"]')?.value);
     if (files.length > 5) return showToast('En fazla 5 görsel seçebilirsiniz.');
     if (files.length && !token) return showToast('Görsel yüklemek için GitHub erişim anahtarı girin.');
+    if (files.length && !/^(?:github_pat_|ghp_)[A-Za-z0-9_]+$/.test(token)) return showToast('Geçerli bir GitHub erişim anahtarı girin; hesap parolanızı kullanmayın.');
     if (link && !/^https?:\/\//i.test(link)) return showToast('Geçerli bir görsel bağlantısı girin.');
     const originalIndex = editIndex, current = originalIndex >= 0 ? data.stock[originalIndex] : {};
     const entry = Object.fromEntries(new FormData(form));
@@ -77,12 +78,12 @@
       if (activeType !== 'stock') return;
       const file = fields.querySelector('input[name="images"]');
       if (!file || fields.querySelector('[data-github-upload-token]')) return;
-      const area = document.createElement('div'); area.className = 'field'; area.hidden = !file.files?.length;
+      const area = document.createElement('div'); area.className = 'field'; area.style.display = file.files?.length ? 'grid' : 'none';
       const label = document.createElement('label'); label.textContent = 'GitHub erişim anahtarı (görsel yüklemek için)';
-      const input = document.createElement('input'); input.type = 'password'; input.autocomplete = 'off'; input.dataset.githubUploadToken = ''; input.placeholder = sessionToken ? 'Bu sekmede anahtar hazır' : '';
-      const note = document.createElement('small'); note.textContent = 'Anahtar diske kaydedilmez; sekme açıkken yüklemelerde kullanılır.';
+      const input = document.createElement('input'); input.type = 'text'; input.autocomplete = 'off'; input.spellcheck = false; input.style.webkitTextSecurity = 'disc'; input.setAttribute('data-form-type', 'other'); input.setAttribute('data-lpignore', 'true'); input.dataset.githubUploadToken = ''; input.placeholder = sessionToken ? 'Bu sekmede anahtar hazır' : '';
+      const note = document.createElement('small'); note.textContent = 'GitHub erişim anahtarı gerekir; hesap parolanızı girmeyin. Anahtar diske kaydedilmez.';
       area.append(label, input, note); file.closest('.field')?.after(area);
-      file.addEventListener('change', () => { area.hidden = !file.files?.length; });
+      file.addEventListener('change', () => { area.style.display = file.files?.length ? 'grid' : 'none'; });
     };
     new MutationObserver(addToken).observe(fields, { childList: true, subtree: true }); addToken();
   });
