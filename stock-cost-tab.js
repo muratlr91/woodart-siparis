@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
       panel.innerHTML = `<div class="stock-cost-heading"><div><h3>Ürün maliyet hesabı</h3><p data-product></p></div><p>Excel maliyet tablosuyla ortak</p></div>
         <div class="stock-cost-grid">
           <label>Maliyet grubu<select data-field="group"><option value="stone">Taş tozu</option><option value="mdf">MDF</option><option value="candle">Mum</option></select></label>
-          <label data-material-unit>Birim malzeme fiyatı<strong data-unit></strong></label>
+          <label data-material-unit>Birim malzeme fiyatı (₺)<input data-unit type="text" inputmode="decimal" autocomplete="off"><small class="stock-cost-hint">Aynı malzeme grubundaki tüm ürünlere uygulanır.</small></label>
           <label data-cast>Su çarpanı<input data-field="multiplier" type="text" inputmode="decimal"></label>
           <label data-cast>Karıştırma oranı<input data-field="mixRatio" type="text" inputmode="decimal"></label>
           <label data-cast>Kalıbın aldığı su (gr)<input data-field="mouldWater" type="text" inputmode="decimal"></label>
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mdfAmount: saved.mdfAmount ?? source.mdfAmount ?? source.quantity ?? 0 };
       const group = panel.querySelector('[data-field="group"]');
       const populate = () => panel.querySelectorAll('[data-field]').forEach(input => { input.value = input.tagName === 'SELECT' ? row[input.dataset.field] : String(row[input.dataset.field] ?? '').replace('.', ','); });
-      const update = () => {
+      const update = (preserveUnitInput = false) => {
         const mdf = row.group === 'mdf';
         panel.querySelectorAll('[data-cast]').forEach(node => node.hidden = mdf);
         panel.querySelector('[data-mdf]').hidden = !mdf;
@@ -89,24 +89,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const water = mdf ? 0 : amount * number(row.mixRatio);
         const unit = number(rates[mdf ? 'mdf' : row.group === 'candle' ? 'candle' : 'stone']);
         const total = amount * unit;
-        panel.querySelector('[data-unit]').textContent = money(unit);
+        if (!preserveUnitInput) panel.querySelector('[data-unit]').value = String(unit).replace('.', ',');
         panel.querySelector('[data-quantity]').textContent = 'Ürün miktarı: ' + format(amount) + (mdf ? '' : ' gr') + (mdf ? '' : '  ·  Su miktarı: ' + format(water) + ' gr');
         panel.querySelector('[data-output="cost"]').textContent = money(total);
         panel.querySelector('[data-output="minimum"]').textContent = money(total * number(rates.retail));
         panel.querySelector('[data-output="internet"]').textContent = money(total * number(rates.online));
-        panel.querySelector('[data-note]').textContent = 'Satış çarpanları: minimum ' + format(rates.retail) + ' · internet ' + format(rates.online) + '. Birim fiyatlar ve çarpanlar Excel maliyet tablosundan alınır.';
+        panel.querySelector('[data-note]').textContent = 'Satış çarpanları: minimum ' + format(rates.retail) + ' · internet ' + format(rates.online) + '. Birim fiyat değişiklikleri Excel maliyet tablosuna da kaydedilir.';
       };
       let cloudTimer;
       panel.addEventListener('input', event => {
-        const input = event.target.closest('[data-field]'); if (!input) return;
-        const field = input.dataset.field;
+        const input = event.target.closest('[data-field], [data-unit]'); if (!input) return;
+        const isUnit = input.hasAttribute('data-unit');
+        const field = isUnit ? 'unit' : input.dataset.field;
         if (field !== 'group') {
           const text = input.value.trim().replace(',', '.');
           if (!text || !/^(?:\d+\.?\d*|\.\d+)$/.test(text) || !Number.isFinite(Number(text))) { input.setAttribute('aria-invalid', 'true'); return; }
-          input.removeAttribute('aria-invalid'); row[field] = Number(text);
+          input.removeAttribute('aria-invalid');
+          if (!isUnit) row[field] = Number(text);
         } else row.group = input.value;
-        workbook = read(); workbook.rows[stockCode] = { ...(workbook.rows[stockCode] || {}), ...row };
-        localStorage.setItem(key, JSON.stringify(workbook)); update();
+        workbook = read();
+        if (isUnit) workbook.rates[row.group === 'mdf' ? 'mdf' : row.group === 'candle' ? 'candle' : 'stone'] = Number(input.value.trim().replace(',', '.'));
+        else workbook.rows[stockCode] = { ...(workbook.rows[stockCode] || {}), ...row };
+        localStorage.setItem(key, JSON.stringify(workbook)); update(isUnit);
         if (location.origin !== 'null') document.querySelector('[data-cost-pane="excel"] iframe')?.contentWindow?.postMessage({ type: 'woodart-cost-changed' }, location.origin);
         clearTimeout(cloudTimer); cloudTimer = setTimeout(() => window.woodartSaveAllCostData?.(), 900);
       });
