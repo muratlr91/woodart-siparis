@@ -559,18 +559,13 @@
       if(revision===undefined)throw new Error('Bulut sürümü bilinmiyor');
       const next=new Date(Math.max(Date.now(),Date.parse(revision||0)+1||0)).toISOString();
       const filter=revision===null?'updated_at=is.null':'updated_at=eq.'+encodeURIComponent(revision);
-      const response=await cloudFetch('/rest/v1/panel_state?id=eq.1&'+filter+'&select=updated_at',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:snapshot,updated_at:next})});
+      const response=await cloudFetch('/rest/v1/panel_state?id=eq.1&'+filter+'&select=updated_at',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:{...snapshot,_woodartBaseRevision:revision},updated_at:next})});
       if(!response.ok)throw new Error('Panel verisi kaydedilemedi');
       const rows=await response.json();if(!rows.length)return{conflict:true};
       return {revision:rows[0].updated_at};
     },
-    publish:async snapshot=>{
-      const products=await cloudFetch('/rest/v1/products?on_conflict=stock_code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(cloudProducts(snapshot))});
-      if(!products.ok)throw new Error('Ürünler kaydedilemedi');
-      const publicData={contactInfo:snapshot.contactInfo||{},salesPlatforms:snapshot.salesPlatforms||{},shippingRates:snapshot.shippingRates||{small:100,medium:250,large:500},storefrontAnnouncement:snapshot.storefrontAnnouncement||null};
-      const settings=await cloudFetch('/rest/v1/storefront_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,public_data:publicData,updated_at:new Date().toISOString()})});
-      if(!settings.ok)throw new Error('Müşteri sayfası ayarları kaydedilemedi');
-    }
+    // Veritabanı ürünleri ve müşteri ayarlarını panel kaydıyla aynı işlemde yazar.
+    publish:async()=>{}
   });
   window.woodartCloudSave=()=>{if(!cloudToken)return Promise.resolve(false);return cloudGuard.save(data)};
   const cloudOverlay=document.createElement('div');cloudOverlay.id='cloud-login';cloudOverlay.innerHTML='<form><h2>Yönetim paneli girişi</h2><p>Verileri düzenlemek için yönetici hesabınızla giriş yapın.</p><label>E-posta<input type="email" name="email" required autocomplete="email"></label><label>Parola<input type="password" name="password" required autocomplete="current-password"></label><button type="submit">Giriş yap</button><div class="cloud-login-note"></div></form>';document.body.appendChild(cloudOverlay);const cloudStyle=document.createElement('style');cloudStyle.textContent='#cloud-login{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(17,36,28,.62);backdrop-filter:blur(4px)}#cloud-login form{width:min(400px,100%);padding:28px;border-radius:16px;background:#fff;color:#173e2b;box-shadow:0 25px 70px rgba(0,0,0,.28)}#cloud-login h2{margin:0 0 7px}#cloud-login p{margin:0 0 18px;color:#68776f}#cloud-login label{display:grid;gap:6px;margin:12px 0;font-weight:700}#cloud-login input{padding:12px;border:1px solid #d7ded8;border-radius:8px;font:inherit}#cloud-login button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:8px;background:#164d35;color:#fff;font-weight:800;cursor:pointer}.cloud-login-note{min-height:18px;margin-top:10px;color:#a43c22;font-size:.9rem}';document.head.appendChild(cloudStyle);
@@ -870,7 +865,7 @@
   },true);
 })();
 </script>
-<script>if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js?v=25').then(registration=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('woodart-sw-reloaded')){sessionStorage.setItem('woodart-sw-reloaded','1');location.reload()}})}));</script>
+<script>if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js?v=26').then(registration=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('woodart-sw-reloaded')){sessionStorage.setItem('woodart-sw-reloaded','1');location.reload()}})}));</script>
 <script>(()=>{const titles={ozet:'Özet Görüntü',kasa:'Kasa Hareketleri',cari:'Cari Listesi',stok:'Stok Listesi',siparis:'Siparişler',satinalma:'Satınalma',fiyat:'Maliyet hesabı',ayarlar:'Ayarlar & Yedekleme'};document.querySelectorAll('nav button[data-page]').forEach(button=>button.addEventListener('click',()=>{const page=button.dataset.page;document.querySelectorAll('nav button,.page').forEach(element=>element.classList.remove('active'));button.classList.add('active');document.getElementById(page)?.classList.add('active');const title=document.querySelector('#page-title');if(title)title.textContent=titles[page]||'Woodart'}))})();</script>
 <script>
 (()=>{
