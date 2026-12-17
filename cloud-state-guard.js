@@ -6,6 +6,7 @@
       initialise(value){revision=value;ready=true},
       block(){blocked=true},
       save(value){
+        if(!ready)return Promise.resolve(false);
         const snapshot=JSON.parse(JSON.stringify(value)), sequence=++latest;
         try{options.keep(snapshot)}catch(error){blocked=true;options.report('storage',error);return Promise.resolve(false)}
         const work=tail.then(async()=>{

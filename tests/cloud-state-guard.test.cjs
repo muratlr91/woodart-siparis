@@ -16,6 +16,9 @@ const {createGuard}=require('../cloud-state-guard.js');
     },
     publish:async()=>{}
   });
+  assert.equal(await guard.save({value:'yükleniyor'}),false);
+  assert.equal(backup,undefined);
+  assert.equal(reports.length,0);
   guard.initialise(1);
   const first=guard.save({value:'a'}), second=guard.save({value:'b'});
   assert.deepEqual(await Promise.all([first,second]),[true,true]);
